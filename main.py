@@ -161,6 +161,7 @@ def classify_move(eval_loss):
     else:
         return "Blunder"
 
+
 def find_blunders(move_results,player):
     blunders = []
     for data in move_results:
@@ -183,6 +184,30 @@ def calculate_acpl(move_results, player):
     return total_loss / move_count * 100
 
 
+def generate_training_tasks(move_results, player):
+    tasks = []
+
+    blunders = find_blunders(move_results, player)
+
+    for blunder in blunders:
+
+        if not blunder["best_move"]:
+            continue
+
+        else:
+            training_task = {
+                "fen": blunder["fen"],
+                "solution": blunder["best_move"],
+                "wrong_move": blunder["move"],
+                "player": blunder["player"],
+                "eval_loss": blunder["eval_loss"],
+                "solved": False
+            }
+            tasks.append(training_task)
+
+    return tasks
+
+
 def analyze_game(game):
     positions = get_game_positions(game)
     engine = chess.engine.SimpleEngine.popen_uci(
@@ -192,15 +217,23 @@ def analyze_game(game):
 
     mate_flags = []
 
+    best_moves = []
+
     moves = [move for move in game.mainline_moves()]
     move_results = []
     try:
         for position in positions:
             evaluation = analyze_position(position, engine)
+
+            if not evaluation.get("pv"):
+                best_moves.append(None)
+
+            else:
+                best_moves.append(evaluation["pv"][0].uci())
+
             white_score = evaluation["score"].white()
-            evaluations.append(
-                normalize_score(
-                    white_score))
+
+            evaluations.append(normalize_score(white_score))
             mate_flags.append(white_score.is_mate())
 
         statistics = {
@@ -245,6 +278,8 @@ def analyze_game(game):
                          "before_score": before_score,
                          "after_score": after_score,
                          "eval_loss": eval_loss,
+                         "fen": before_position.fen(),
+                         "best_move": best_moves[i],
                          "before_is_mate": mate_flags[i],
                          "after_is_mate": mate_flags[i+1]
                          }
@@ -288,3 +323,9 @@ if __name__ == "__main__":
         print(f"Black ACPL: {black_acpl:.2f}")
     else:
         print("Black ACPL: N/A")
+
+    white_tasks = generate_training_tasks(results, "White")
+    black_tasks = generate_training_tasks(results, "Black")
+
+    print(white_tasks)
+    print(black_tasks)
