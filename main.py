@@ -195,6 +195,7 @@ def generate_training_tasks(move_results, player):
             continue
 
         else:
+            board = chess.Board(blunder["fen"])
             training_task = {
                 "fen": blunder["fen"],
                 "solution": blunder["best_move"],
@@ -203,7 +204,9 @@ def generate_training_tasks(move_results, player):
                 "eval_loss": blunder["eval_loss"],
                 "solved": False,
                 "attempts": 0,
-                "failed_attempts": 0
+                "failed_attempts": 0,
+                "legal_moves_count": board.legal_moves.count(),
+                "difficulty": None
             }
             tasks.append(training_task)
 
@@ -247,6 +250,28 @@ def solve_training_task(task):
         else:
             print("Incorrect move. Try again.")
             task["failed_attempts"] += 1
+
+
+def calculate_training_statistics(tasks):
+    statistics = {
+        "total_tasks": len(tasks),
+        "solved_tasks": 0,
+        "total_attempts": 0,
+        "failed_attempts": 0,
+        "success_rate": None
+        }
+
+    for task in tasks:
+        if task["solved"]:
+            statistics["solved_tasks"] += 1
+        statistics["total_attempts"] += task["attempts"]
+        statistics["failed_attempts"] += task["failed_attempts"]
+    if statistics["total_attempts"] > 0:
+        statistics["success_rate"] = (
+            (statistics["total_attempts"] - statistics["failed_attempts"])
+            / statistics["total_attempts"]) * 100
+
+    return statistics
 
 
 def analyze_game(game):
@@ -374,3 +399,7 @@ if __name__ == "__main__":
     if white_tasks:
         solve_training_task(white_tasks[0])
         print(white_tasks[0])
+
+    print(calculate_training_statistics(white_tasks))
+    print(calculate_training_statistics(black_tasks))
+    print(calculate_training_statistics([]))
