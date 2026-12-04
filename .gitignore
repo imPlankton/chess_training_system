@@ -3,3 +3,5 @@ venv/
 __pycache__/
 *.py[cod]
 .idea/
+*.png
+Draft_pracy_dyplomowej.pdf

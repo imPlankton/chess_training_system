@@ -201,11 +201,52 @@ def generate_training_tasks(move_results, player):
                 "wrong_move": blunder["move"],
                 "player": blunder["player"],
                 "eval_loss": blunder["eval_loss"],
-                "solved": False
+                "solved": False,
+                "attempts": 0,
+                "failed_attempts": 0
             }
             tasks.append(training_task)
 
     return tasks
+
+
+def solve_training_task(task):
+
+    fen = task["fen"]
+    board = chess.Board(fen)
+    player = task["player"]
+    print(board)
+    print(f"Find the best move for {player}.")
+
+    while True:
+
+        move = input("What do you think is the best move here: ")
+
+        if move == 'q':
+            print("Goodbye!")
+            break
+
+        try:
+            move = chess.Move.from_uci(move)
+
+        except ValueError:
+            print("Invalid move.")
+            continue
+
+        if not board.is_legal(move):
+            print("Illegal move.")
+            continue
+
+        task["attempts"] += 1
+
+        if move.uci() == task["solution"]:
+            print("Correct move!")
+            task["solved"] = True
+            break
+
+        else:
+            print("Incorrect move. Try again.")
+            task["failed_attempts"] += 1
 
 
 def analyze_game(game):
@@ -329,3 +370,7 @@ if __name__ == "__main__":
 
     print(white_tasks)
     print(black_tasks)
+
+    if white_tasks:
+        solve_training_task(white_tasks[0])
+        print(white_tasks[0])
