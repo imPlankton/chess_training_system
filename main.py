@@ -140,6 +140,47 @@ def normalize_score(white_score):
     return white_score.score(mate_score=100000) / 100
 
 
+def analyze_candidate_moves(position, engine):
+    info = engine.analyse(
+        position,
+        chess.engine.Limit(depth=12),
+        multipv=3,
+    )
+
+    three_best_moves = []
+
+    for i in range(len(info)):
+        if not info[i].get("pv"):
+            continue
+
+        move = info[i]["pv"][0]
+        moves = {"move": None, "score": None}
+        moves["move"] = move.uci()
+
+        white_score = info[i]["score"].white()
+
+        score = normalize_score(white_score)
+        if white_score.is_mate():
+            n = white_score.mate()
+
+            if n > 0:
+                print(f"Mate in {n} for white.")
+
+            elif n < 0:
+                print(f"Mate in {-n} for black.")
+
+            else:
+                print("There is already a mate.")
+
+        else:
+            print(f"Position evaluation: {score:+.2f}")
+        moves["score"] = score
+        three_best_moves.append(moves)
+
+    return three_best_moves
+
+
+
 def calculate_eval_loss(before_score, after_score, player_color):
 
     if player_color == chess.WHITE and before_score > after_score:
@@ -184,7 +225,7 @@ def calculate_acpl(move_results, player):
     return total_loss / move_count * 100
 
 
-def generate_training_tasks(move_results, player):
+def generate_training_tasks(move_results, player, engine):
     tasks = []
 
     blunders = find_blunders(move_results, player)
@@ -196,6 +237,7 @@ def generate_training_tasks(move_results, player):
 
         else:
             board = chess.Board(blunder["fen"])
+            candidate_moves = analyze_candidate_moves(board, engine)
             training_task = {
                 "fen": blunder["fen"],
                 "solution": blunder["best_move"],
@@ -206,7 +248,8 @@ def generate_training_tasks(move_results, player):
                 "attempts": 0,
                 "failed_attempts": 0,
                 "legal_moves_count": board.legal_moves.count(),
-                "difficulty": None
+                "difficulty": None,
+                "candidate_moves": candidate_moves,
             }
             tasks.append(training_task)
 
@@ -272,6 +315,9 @@ def calculate_training_statistics(tasks):
             / statistics["total_attempts"]) * 100
 
     return statistics
+
+
+
 
 
 def analyze_game(game):
@@ -390,8 +436,12 @@ if __name__ == "__main__":
     else:
         print("Black ACPL: N/A")
 
-    white_tasks = generate_training_tasks(results, "White")
-    black_tasks = generate_training_tasks(results, "Black")
+    with chess.engine.SimpleEngine.popen_uci(
+            "engines/stockfish/stockfish-windows-x86-64-universal.exe"
+    ) as engine:
+
+        white_tasks = generate_training_tasks(results, "White", engine)
+        black_tasks = generate_training_tasks(results, "Black", engine)
 
     print(white_tasks)
     print(black_tasks)
