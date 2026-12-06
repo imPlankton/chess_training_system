@@ -154,13 +154,15 @@ def analyze_candidate_moves(position, engine):
             continue
 
         move = info[i]["pv"][0]
-        moves = {"move": None, "score": None}
+        moves = {"move": None, "score": None, "is_mate": False}
         moves["move"] = move.uci()
 
         white_score = info[i]["score"].white()
 
         score = normalize_score(white_score)
+
         if white_score.is_mate():
+            moves["is_mate"] = True
             n = white_score.mate()
 
             if n > 0:
@@ -185,20 +187,27 @@ def calculate_eval_loss(before_score, after_score, player_color):
 
     if player_color == chess.WHITE and before_score > after_score:
         eval_score = before_score - after_score
+
     elif player_color == chess.BLACK and after_score > before_score:
         eval_score = after_score - before_score
+
     else:
         eval_score = 0.0
+
     return eval_score
 
 
 def classify_move(eval_loss):
+
     if eval_loss <= 0.20:
         return "Good"
+
     elif eval_loss <= 0.50:
         return "Inaccuracy"
+
     elif eval_loss <= 1.0:
         return "Mistake"
+
     else:
         return "Blunder"
 
@@ -214,15 +223,33 @@ def find_blunders(move_results,player):
 def calculate_acpl(move_results, player):
     total_loss = 0
     move_count = 0
+
     for move_result in move_results:
         if (move_result["player"] == player
                 and move_result["before_is_mate"] is False
                 and move_result["after_is_mate"] is False) :
             move_count+=1
             total_loss += move_result["eval_loss"]
+
     if move_count == 0:
         return None
+
     return total_loss / move_count * 100
+
+
+def calculate_candidate_gap(candidate_moves):
+
+    if len(candidate_moves) >= 2:
+
+        if candidate_moves[0]["is_mate"] or candidate_moves[1]["is_mate"]:
+            return None
+
+        absolute_value = abs(candidate_moves[0]["score"]
+                        - candidate_moves[1]["score"])
+        return absolute_value
+
+    else:
+        return None
 
 
 def generate_training_tasks(move_results, player, engine):
@@ -238,6 +265,7 @@ def generate_training_tasks(move_results, player, engine):
         else:
             board = chess.Board(blunder["fen"])
             candidate_moves = analyze_candidate_moves(board, engine)
+            candidate_gap = calculate_candidate_gap(candidate_moves)
             training_task = {
                 "fen": blunder["fen"],
                 "solution": blunder["best_move"],
@@ -250,6 +278,7 @@ def generate_training_tasks(move_results, player, engine):
                 "legal_moves_count": board.legal_moves.count(),
                 "difficulty": None,
                 "candidate_moves": candidate_moves,
+                "candidate_gap": candidate_gap,
             }
             tasks.append(training_task)
 
@@ -315,9 +344,6 @@ def calculate_training_statistics(tasks):
             / statistics["total_attempts"]) * 100
 
     return statistics
-
-
-
 
 
 def analyze_game(game):
