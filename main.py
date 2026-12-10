@@ -255,6 +255,42 @@ def calculate_candidate_gap(candidate_moves):
         return None
 
 
+def calculate_task_difficulty(task):
+    difficulty_score = 0
+    legal_moves = task["legal_moves_count"]
+    solution_line = task["solution_line"][::2]
+    candidate_gap = task["candidate_gap"]
+
+    if 1 <= legal_moves <= 10:
+        difficulty_score += 1
+    elif 10 < legal_moves <= 25:
+        difficulty_score += 2
+    else:
+        difficulty_score += 3
+
+    difficulty_score += min(len(solution_line), 4)
+
+    if candidate_gap is None:
+        pass
+    elif 0 <= candidate_gap <= 0.30:
+        difficulty_score += 3
+    elif candidate_gap <= 1.0:
+        difficulty_score += 2
+    else:
+        difficulty_score += 1
+
+    return difficulty_score
+
+
+def classify_task_difficulty(difficulty_score):
+    if difficulty_score <= 4:
+        return "Easy"
+    elif difficulty_score <= 7:
+        return "Medium"
+    else:
+        return "Hard"
+
+
 def generate_training_tasks(move_results, player, engine):
     tasks = []
 
@@ -289,9 +325,14 @@ def generate_training_tasks(move_results, player, engine):
                         "failed_attempts": 0,
                         "legal_moves_count": board.legal_moves.count(),
                         "difficulty": None,
+                        "difficulty_level": None,
                         "candidate_moves": candidate_moves,
                         "candidate_gap": candidate_gap,
                 }
+                difficulty = calculate_task_difficulty(training_task)
+                training_task["difficulty"] = difficulty
+                difficulty_level = classify_task_difficulty(difficulty)
+                training_task["difficulty_level"] = difficulty_level
                 tasks.append(training_task)
 
     return tasks
