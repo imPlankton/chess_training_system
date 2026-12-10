@@ -419,6 +419,88 @@ def calculate_training_statistics(tasks):
     return statistics
 
 
+def recommend_difficulty(statistics):
+    if statistics["total_attempts"] < 5:
+        recommended_difficulty = "Medium"
+    elif statistics["success_rate"] < 50:
+        recommended_difficulty = "Easy"
+    elif statistics["success_rate"] < 80:
+        recommended_difficulty = "Medium"
+    else:
+        recommended_difficulty = "Hard"
+    return recommended_difficulty
+
+
+def select_next_task(tasks, recommended_difficulty):
+    available_tasks = [task for task in tasks if not task["solved"]]
+
+    easy_tasks = [task for task in tasks if not task["solved"]
+                    and task["difficulty_level"] == "Easy"]
+    hard_tasks = [task for task in tasks if not task["solved"]
+                    and task["difficulty_level"] == "Hard"]
+    medium_tasks = [task for task in tasks if not task["solved"]
+                    and task["difficulty_level"] == "Medium"]
+
+    if not available_tasks:
+        return None
+    else:
+        if recommended_difficulty == "Medium":
+            if medium_tasks:
+                return medium_tasks[0]
+            elif easy_tasks:
+                next_task = max(easy_tasks, key=lambda task:
+                task["difficulty"])
+                return next_task
+            else:
+                next_task = min(hard_tasks, key=lambda task:
+                task["difficulty"])
+                return next_task
+
+        elif recommended_difficulty == "Easy":
+            if easy_tasks:
+                return easy_tasks[0]
+            elif medium_tasks:
+                next_task = min(medium_tasks, key=lambda task:
+                task["difficulty"])
+                return next_task
+            else:
+                next_task = min(hard_tasks, key=lambda task:
+                task["difficulty"])
+                return next_task
+
+        else:
+            if hard_tasks:
+                return hard_tasks[0]
+            elif medium_tasks:
+                next_task = max(medium_tasks, key=lambda task:
+                task["difficulty"])
+                return next_task
+            else:
+                next_task = max(easy_tasks, key=lambda task:
+                task["difficulty"])
+                return next_task
+
+
+def run_training_session(tasks):
+    while True:
+        statistics = calculate_training_statistics(tasks)
+        recommended_difficulty = recommend_difficulty(statistics)
+        next_task = select_next_task(tasks, recommended_difficulty)
+        if not next_task:
+            print("No more tasks available.")
+            break
+        print(f"Your recommended difficulty is {recommended_difficulty}")
+        print(f"Task difficulty: {next_task['difficulty_level']} "
+              f"({next_task['difficulty']})")
+
+        solve_training_task(next_task)
+        if not next_task["solved"]:
+            print("Training session ended.")
+            break
+    statistics = calculate_training_statistics(tasks)
+    print(statistics)
+
+
 def analyze_game(game):
     positions = get_game_positions(game)
     engine = chess.engine.SimpleEngine.popen_uci(
@@ -545,9 +627,7 @@ if __name__ == "__main__":
     print(white_tasks)
     print(black_tasks)
 
-    if white_tasks:
-        solve_training_task(white_tasks[0])
-        print(white_tasks[0])
+    run_training_session(white_tasks)
 
     print(calculate_training_statistics(white_tasks))
     print(calculate_training_statistics(black_tasks))
