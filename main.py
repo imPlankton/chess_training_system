@@ -154,8 +154,11 @@ def analyze_candidate_moves(position, engine):
             continue
 
         move = info[i]["pv"][0]
-        moves = {"move": None, "score": None, "is_mate": False}
+        moves = {"move": None, "score": None,
+                 "is_mate": False, "line": None}
+
         moves["move"] = move.uci()
+        moves["line"] = [move.uci() for move in info[i]["pv"]]
 
         white_score = info[i]["score"].white()
 
@@ -264,23 +267,32 @@ def generate_training_tasks(move_results, player, engine):
 
         else:
             board = chess.Board(blunder["fen"])
+
             candidate_moves = analyze_candidate_moves(board, engine)
-            candidate_gap = calculate_candidate_gap(candidate_moves)
-            training_task = {
-                "fen": blunder["fen"],
-                "solution": blunder["best_move"],
-                "wrong_move": blunder["move"],
-                "player": blunder["player"],
-                "eval_loss": blunder["eval_loss"],
-                "solved": False,
-                "attempts": 0,
-                "failed_attempts": 0,
-                "legal_moves_count": board.legal_moves.count(),
-                "difficulty": None,
-                "candidate_moves": candidate_moves,
-                "candidate_gap": candidate_gap,
-            }
-            tasks.append(training_task)
+            if candidate_moves:
+                candidate_gap = calculate_candidate_gap(candidate_moves)
+                best_line = candidate_moves[0]["line"]
+                if len(best_line) >= 3:
+                    best_line = best_line[:3]
+                else:
+                    best_line = best_line[:1]
+
+                training_task = {
+                        "fen": blunder["fen"],
+                        "solution": candidate_moves[0]["move"],
+                        "solution_line": best_line,
+                        "wrong_move": blunder["move"],
+                        "player": blunder["player"],
+                        "eval_loss": blunder["eval_loss"],
+                        "solved": False,
+                        "attempts": 0,
+                        "failed_attempts": 0,
+                        "legal_moves_count": board.legal_moves.count(),
+                        "difficulty": None,
+                        "candidate_moves": candidate_moves,
+                        "candidate_gap": candidate_gap,
+                }
+                tasks.append(training_task)
 
     return tasks
 
@@ -292,6 +304,9 @@ def solve_training_task(task):
     player = task["player"]
     print(board)
     print(f"Find the best move for {player}.")
+
+    solution_line = task["solution_line"]
+    current_index = 0
 
     while True:
 
@@ -314,10 +329,27 @@ def solve_training_task(task):
 
         task["attempts"] += 1
 
-        if move.uci() == task["solution"]:
+        if move.uci() == solution_line[current_index]:
+            board.push(move)
+            current_index += 1
             print("Correct move!")
-            task["solved"] = True
-            break
+            if current_index == len(solution_line):
+                print("Task solved. Good job!")
+                task["solved"] = True
+                break
+
+            next_move = solution_line[current_index]
+            next_move = chess.Move.from_uci(next_move)
+
+            if not board.is_legal(next_move):
+                print("Illegal move.")
+                break
+
+            board.push(next_move)
+            print(next_move)
+            print(board)
+            current_index += 1
+
 
         else:
             print("Incorrect move. Try again.")
