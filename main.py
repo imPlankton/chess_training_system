@@ -1,6 +1,7 @@
 import chess
 import chess.pgn
 import chess.engine
+import database
 
 def play_game():
     board = chess.Board()
@@ -419,6 +420,12 @@ def calculate_training_statistics(tasks):
     return statistics
 
 
+def calculate_historical_statistics(user_id):
+    history = database.get_user_training_results(user_id)
+    statistics = calculate_training_statistics(history)
+    return statistics
+
+
 def recommend_difficulty(statistics):
     if statistics["total_attempts"] < 5:
         recommended_difficulty = "Medium"
@@ -481,9 +488,10 @@ def select_next_task(tasks, recommended_difficulty):
                 return next_task
 
 
-def run_training_session(tasks):
+def run_training_session(tasks, user_id):
     while True:
-        statistics = calculate_training_statistics(tasks)
+        statistics = calculate_historical_statistics(user_id)
+        print(statistics)
         recommended_difficulty = recommend_difficulty(statistics)
         next_task = select_next_task(tasks, recommended_difficulty)
         if not next_task:
@@ -494,11 +502,18 @@ def run_training_session(tasks):
               f"({next_task['difficulty']})")
 
         solve_training_task(next_task)
+
+        if next_task["attempts"] > 0:
+            result_id = database.save_training_result(user_id, next_task)
+            print(result_id)
+
         if not next_task["solved"]:
             print("Training session ended.")
             break
+
     statistics = calculate_training_statistics(tasks)
     print(statistics)
+    print(calculate_historical_statistics(user_id))
 
 
 def analyze_game(game):
@@ -595,7 +610,34 @@ def analyze_game(game):
     return move_results
 
 if __name__ == "__main__":
+    database.initialize_database()
+    while True:
+        username = input("What is your username: ")
+        username = username.strip()
+        if not username:
+            print("Please enter a username")
+            continue
+        else:
+            user_id = database.get_or_create_user(username)
+            print(f"Welcome {username}!")
+            break
+
     loaded_game = load_game()
+    if loaded_game is None:
+        print("No game found.")
+        exit()
+    while True:
+        player_color = input("Which color did you play? (White/Black): ")
+        player_color = player_color.strip().capitalize()
+        if player_color in ("White", "Black"):
+            break
+        else:
+            print("Please enter a valid color.")
+            continue
+
+    game_id = database.save_game_to_db(user_id, loaded_game, player_color)
+    print(f"Saved game ID: {game_id}")
+
     results = analyze_game(loaded_game)
 
     white_blunders = find_blunders(results, "White")
@@ -621,14 +663,20 @@ if __name__ == "__main__":
             "engines/stockfish/stockfish-windows-x86-64-universal.exe"
     ) as engine:
 
-        white_tasks = generate_training_tasks(results, "White", engine)
-        black_tasks = generate_training_tasks(results, "Black", engine)
+        tasks = generate_training_tasks(results, player_color, engine)
 
-    print(white_tasks)
-    print(black_tasks)
+    for task in tasks:
+        database.save_training_task(game_id, task)
 
-    run_training_session(white_tasks)
+    print(f"Saved tasks: {len(tasks)}")
+    loaded_tasks = database.load_training_tasks(game_id)
+    print(f"Loaded tasks: {len(loaded_tasks)}")
 
-    print(calculate_training_statistics(white_tasks))
-    print(calculate_training_statistics(black_tasks))
-    print(calculate_training_statistics([]))
+    for loaded_task in loaded_tasks:
+        print(f"ID {loaded_task["id"]}")
+        print(f"Difficulty {loaded_task["difficulty"]}")
+
+    run_training_session(loaded_tasks, user_id)
+    training_history = database.get_user_training_results(user_id)
+    for train in training_history:
+        print(train)

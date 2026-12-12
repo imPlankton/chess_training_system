@@ -5,3 +5,4 @@ __pycache__/
 .idea/
 *.png
 Draft_pracy_dyplomowej.pdf
+chess_training.db
