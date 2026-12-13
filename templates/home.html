@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Chess Training System{% endblock %}
+
+{% block content %}
+<form method="POST">
+    <label>Enter your username:</label>
+    <input type="text" name="username" required>
+    <button type="submit">Continue</button>
+</form>
+    <h1>Home Page</h1>
+    <p>Some text</p>
+{% if error %}
+    <p>{{ error }}</p>
+{% endif %}
+{% endblock %}

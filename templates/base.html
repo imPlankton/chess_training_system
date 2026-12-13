@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Chess Training System{% endblock %}</title>
+</head>
+<body>
+    <nav>
+        <a href = "{{ url_for('training') }}">Training</a>
+        <a href = "{{ url_for('play') }}">Play</a>
+        <a href = "{{ url_for('analysis') }}">Analysis</a>
+        <a href = "{{ url_for('profile') }}">Profile</a>
+        <a href = "{{ url_for('home') }}">Home</a>
+    </nav>
+    {% if session.get("user_id") is not none %}
+    <form action="{{ url_for('logout') }}" method="POST">
+        <button type="submit">Logout</button>
+    </form>
+{% endif %}
+    {% block content %}
+    {% endblock %}
+    <footer>2026</footer>
+</body>
+</html>

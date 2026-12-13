@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Profile - Chess Training System{% endblock %}
+
+{% block content %}
+    <h1>Welcome, {{ username }}!</h1>
+    <h2>Your training statistics</h2>
+    <h2>Total tasks: {{stats.total_tasks}}</h2>
+    <h2>Solved tasks: {{stats.solved_tasks}}</h2>
+    <h2>Success rate: {{stats.success_rate}}</h2>
+{% endblock %}
