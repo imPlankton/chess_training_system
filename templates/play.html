@@ -4,5 +4,17 @@
 
 {% block content %}
     <h1>Play Chess</h1>
+        {{image | safe}}
+<form method="POST">
+    <label>Enter your move:</label>
+    <input type="text" name="move" required>
+    <button type="submit">Make move</button>
+</form>
+{% if error %}
+    <p>{{ error }}</p>
+{% endif %}
     <p>Start a new game</p>
+<form action="{{ url_for('new_game') }}" method="POST">
+        <button type="submit">New Game</button>
+    </form>
 {% endblock %}

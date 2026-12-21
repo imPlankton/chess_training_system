@@ -4,6 +4,8 @@ from flask import (Flask, render_template,
 from database import (get_or_create_user,
                       initialize_database)
 from training import calculate_historical_statistics
+import chess
+import chess.svg
 
 app = Flask(__name__)
 app.secret_key = "temporary-development-key"
@@ -24,9 +26,37 @@ def home():
     return render_template("home.html")
 
 
-@app.route("/play")
+@app.route("/play", methods=["GET", "POST"])
 def play():
-    return render_template("play.html")
+    moves = session.get("moves", [])
+    error = None
+    board = chess.Board()
+
+    for move in moves:
+        board.push_uci(move)
+
+    if request.method == "POST":
+        move = request.form.get("move", "").strip()
+        try:
+            move = chess.Move.from_uci(move)
+            if board.is_legal(move):
+                board.push(move)
+                moves.append(move.uci())
+                session["moves"] = moves
+                return redirect(url_for("play"))
+            else:
+                error = "Please enter a valid move"
+        except ValueError:
+            error = "Please enter a valid move"
+
+    image = chess.svg.board(board, size=400)
+    return render_template("play.html", image=image, error=error)
+
+
+@app.route("/new_game", methods=["POST"])
+def new_game():
+    session.pop("moves", None)
+    return redirect(url_for("play"))
 
 
 @app.route("/analysis")
