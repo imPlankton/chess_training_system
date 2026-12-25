@@ -50,7 +50,11 @@ def play():
             error = "Please enter a valid move"
 
     image = chess.svg.board(board, size=400)
-    return render_template("play.html", image=image, error=error)
+    legal_moves = [move.uci() for move in board.legal_moves]
+    return render_template("play.html",
+                           image=image,
+                           error=error,
+                           legal_moves=legal_moves)
 
 
 @app.route("/new_game", methods=["POST"])

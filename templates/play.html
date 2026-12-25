@@ -4,11 +4,11 @@
 
 {% block content %}
     <h1>Play Chess</h1>
-        {{image | safe}}
-<form method="POST">
-    <label>Enter your move:</label>
-    <input type="text" name="move" required>
-    <button type="submit">Make move</button>
+    <div id="chessboard">
+    {{ image | safe }}
+</div>
+<form method="POST" id="moveForm">
+    <input type="hidden" name="move" id="moveInput">
 </form>
 {% if error %}
     <p>{{ error }}</p>
@@ -17,4 +17,54 @@
 <form action="{{ url_for('new_game') }}" method="POST">
         <button type="submit">New Game</button>
     </form>
+<style>
+    #chessboard svg use {
+        pointer-events: none;
+    }
+    #chessboard svg .square.selected {
+    fill: #584a55 !important;
+}
+</style>
+<script>
+    const board = document.getElementById("chessboard");
+    const squares = board.querySelectorAll(".square");
+    let selectedSquare = null;
+    let secondSquare = null;
+    let selectedElement = null;
+    const moveForm = document.getElementById("moveForm");
+    const moveInput = document.getElementById("moveInput");
+    squares.forEach(function(square) {
+
+    square.addEventListener("click", function (event){
+        console.log("Target:", event.target);
+        console.log("Square:", square);
+        console.log("Pressed");
+        const classes = Array.from(square.classList);
+        if (selectedSquare === null){
+        selectedSquare = classes[2];
+        selectedElement = square;
+        selectedElement.classList.add("selected");
+
+    } else {
+            secondSquare = classes[2];
+            if (secondSquare === selectedSquare) {
+                selectedElement.classList.remove("selected");
+                selectedSquare = null;
+                secondSquare = null;
+                selectedElement = null;
+            } else {
+                const move = selectedSquare + secondSquare;
+                console.log(move);
+                moveInput.value = move;
+                moveForm.submit();
+                selectedSquare = null;
+                secondSquare = null;
+            }
+        }
+
+    });
+
+});
+</script>
+
 {% endblock %}
