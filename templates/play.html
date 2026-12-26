@@ -7,6 +7,7 @@
     <div id="chessboard">
     {{ image | safe }}
 </div>
+<p id="moveMessage"></p>
 <form method="POST" id="moveForm">
     <input type="hidden" name="move" id="moveInput">
 </form>
@@ -22,8 +23,12 @@
         pointer-events: none;
     }
     #chessboard svg .square.selected {
-    fill: #584a55 !important;
+        fill: #584a55 !important;
+    }
+    #chessboard svg .square.possible {
+    fill: #11bd33 !important;
 }
+
 </style>
 <script>
     const board = document.getElementById("chessboard");
@@ -31,8 +36,14 @@
     let selectedSquare = null;
     let secondSquare = null;
     let selectedElement = null;
+    let pieceMoves = [];
+    let targetSquares = [];
     const moveForm = document.getElementById("moveForm");
     const moveInput = document.getElementById("moveInput");
+    const moveMessage = document.getElementById("moveMessage");
+    const legalMoves = {{ legal_moves | tojson }};
+    console.log(legalMoves)
+    console.log(legalMoves.length)
     squares.forEach(function(square) {
 
     square.addEventListener("click", function (event){
@@ -42,25 +53,94 @@
         const classes = Array.from(square.classList);
         if (selectedSquare === null){
         selectedSquare = classes[2];
+        pieceMoves = legalMoves.filter(function (move){
+            return selectedSquare === move.slice(0,2)
+        })
+            targetSquares = pieceMoves.map(function(move){
+                return move.slice(2,4)
+            });
+        console.log(targetSquares);
+        squares.forEach(function(targetSquare){
+            const targetClasses = Array.from(targetSquare.classList);
+            const coordinate = targetClasses[2];
+            if (targetSquares.includes(coordinate)) {
+                targetSquare.classList.add("possible")
+            }
+        });
         selectedElement = square;
         selectedElement.classList.add("selected");
 
     } else {
-            secondSquare = classes[2];
-            if (secondSquare === selectedSquare) {
-                selectedElement.classList.remove("selected");
-                selectedSquare = null;
-                secondSquare = null;
-                selectedElement = null;
-            } else {
-                const move = selectedSquare + secondSquare;
-                console.log(move);
-                moveInput.value = move;
-                moveForm.submit();
-                selectedSquare = null;
-                secondSquare = null;
+    const clickedPieceMoves = legalMoves.filter(function(move) {
+        return classes[2] === move.slice(0, 2);
+    });
+
+    secondSquare = classes[2];
+
+    if (secondSquare === selectedSquare) {
+        selectedElement.classList.remove("selected");
+
+        squares.forEach(function(targetSquare) {
+            const targetClasses = Array.from(targetSquare.classList);
+            const coordinate = targetClasses[2];
+
+            if (targetSquares.includes(coordinate)) {
+                targetSquare.classList.remove("possible");
             }
+        });
+
+        selectedSquare = null;
+        secondSquare = null;
+        selectedElement = null;
+        pieceMoves = [];
+        targetSquares = [];
+
+    } else if (clickedPieceMoves.length > 0) {
+        selectedElement.classList.remove("selected");
+
+        squares.forEach(function(targetSquare) {
+            const targetClasses = Array.from(targetSquare.classList);
+            const coordinate = targetClasses[2];
+
+            if (targetSquares.includes(coordinate)) {
+                targetSquare.classList.remove("possible");
+            }
+        });
+
+        selectedSquare = classes[2];
+        selectedElement = square;
+        pieceMoves = clickedPieceMoves;
+
+        targetSquares = pieceMoves.map(function(move) {
+            return move.slice(2, 4);
+        });
+
+        squares.forEach(function(targetSquare) {
+            const targetClasses = Array.from(targetSquare.classList);
+            const coordinate = targetClasses[2];
+
+            if (targetSquares.includes(coordinate)) {
+                targetSquare.classList.add("possible");
+            }
+        });
+
+        selectedElement.classList.add("selected");
+        secondSquare = null;
+
+    } else {
+        const move = selectedSquare + secondSquare;
+
+        if (pieceMoves.includes(move)) {
+            moveInput.value = move;
+            moveForm.submit();
+        } else {
+            moveMessage.textContent =
+                "Illegal move: choose a highlighted square.";
+
+            secondSquare = null;
         }
+    }
+}
 
     });
 
