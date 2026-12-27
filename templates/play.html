@@ -8,6 +8,20 @@
     {{ image | safe }}
 </div>
 <p id="moveMessage"></p>
+<div id = "promotionPanel" hidden>
+    <label for = "promotionChoice">Choose promotion: </label>
+
+    <select id = "promotionChoice">
+        <option value = "q">Queen</option>
+        <option value = "r">Rook</option>
+        <option value = "b">Bishop</option>
+        <option value = "n">Knight</option>
+    </select>
+
+    <button type = "button" id = "confirmPromotion">
+        Confirm
+    </button>
+</div>
 <form method="POST" id="moveForm">
     <input type="hidden" name="move" id="moveInput">
 </form>
@@ -42,24 +56,19 @@
     const moveInput = document.getElementById("moveInput");
     const moveMessage = document.getElementById("moveMessage");
     const legalMoves = {{ legal_moves | tojson }};
-    console.log(legalMoves)
-    console.log(legalMoves.length)
-    squares.forEach(function(square) {
+    const promotionPanel = document.getElementById("promotionPanel");
+    let pendingPromotionMove = null;
 
-    square.addEventListener("click", function (event){
-        console.log("Target:", event.target);
-        console.log("Square:", square);
-        console.log("Pressed");
-        const classes = Array.from(square.classList);
-        if (selectedSquare === null){
-        selectedSquare = classes[2];
-        pieceMoves = legalMoves.filter(function (move){
-            return selectedSquare === move.slice(0,2)
-        })
-            targetSquares = pieceMoves.map(function(move){
-                return move.slice(2,4)
-            });
-        console.log(targetSquares);
+    const promotionChoice = document.getElementById("promotionChoice");
+    const confirmPromotion = document.getElementById("confirmPromotion");
+
+    function clearPossibleHighlights() {
+        squares.forEach(function(square) {
+            square.classList.remove("possible");
+        });
+    }
+
+    function showPossibleHighlights(){
         squares.forEach(function(targetSquare){
             const targetClasses = Array.from(targetSquare.classList);
             const coordinate = targetClasses[2];
@@ -67,27 +76,37 @@
                 targetSquare.classList.add("possible")
             }
         });
+    }
+    squares.forEach(function(square) {
+
+    square.addEventListener("click", function (){
+        const classes = Array.from(square.classList);
+        const clickedPieceMoves = legalMoves.filter(function(move) {
+            return classes[2] === move.slice(0, 2)
+        });
+        if (selectedSquare === null){
+            if (clickedPieceMoves.length > 0){
+        selectedSquare = classes[2];
+        pieceMoves = clickedPieceMoves
+            targetSquares = pieceMoves.map(function(move){
+                return move.slice(2,4)
+            });
+        showPossibleHighlights()
         selectedElement = square;
         selectedElement.classList.add("selected");
-
-    } else {
-    const clickedPieceMoves = legalMoves.filter(function(move) {
-        return classes[2] === move.slice(0, 2);
-    });
+        moveMessage.textContent = "";
+            } else {
+                moveMessage.textContent =
+                "Choose your piece to move.";
+            }
+    }else{
 
     secondSquare = classes[2];
 
     if (secondSquare === selectedSquare) {
         selectedElement.classList.remove("selected");
 
-        squares.forEach(function(targetSquare) {
-            const targetClasses = Array.from(targetSquare.classList);
-            const coordinate = targetClasses[2];
-
-            if (targetSquares.includes(coordinate)) {
-                targetSquare.classList.remove("possible");
-            }
-        });
+        clearPossibleHighlights()
 
         selectedSquare = null;
         secondSquare = null;
@@ -98,14 +117,7 @@
     } else if (clickedPieceMoves.length > 0) {
         selectedElement.classList.remove("selected");
 
-        squares.forEach(function(targetSquare) {
-            const targetClasses = Array.from(targetSquare.classList);
-            const coordinate = targetClasses[2];
-
-            if (targetSquares.includes(coordinate)) {
-                targetSquare.classList.remove("possible");
-            }
-        });
+        clearPossibleHighlights()
 
         selectedSquare = classes[2];
         selectedElement = square;
@@ -115,24 +127,25 @@
             return move.slice(2, 4);
         });
 
-        squares.forEach(function(targetSquare) {
-            const targetClasses = Array.from(targetSquare.classList);
-            const coordinate = targetClasses[2];
-
-            if (targetSquares.includes(coordinate)) {
-                targetSquare.classList.add("possible");
-            }
-        });
+        showPossibleHighlights()
 
         selectedElement.classList.add("selected");
+        moveMessage.textContent = "";
         secondSquare = null;
 
     } else {
         const move = selectedSquare + secondSquare;
+        const matchingMoves = pieceMoves.filter(function(candidate) {
+            return candidate.slice(0, 4) === move;
+        });
 
-        if (pieceMoves.includes(move)) {
+        if (matchingMoves.length === 1) {
             moveInput.value = move;
             moveForm.submit();
+        } else if(matchingMoves.length > 1) {
+            promotionPanel.hidden = false;
+            pendingPromotionMove = move;
+
         } else {
             moveMessage.textContent =
                 "Illegal move: choose a highlighted square.";
@@ -145,6 +158,10 @@
     });
 
 });
+    confirmPromotion.addEventListener("click", function(){
+        moveInput.value = pendingPromotionMove + promotionChoice.value;
+        moveForm.submit();
+    });
 </script>
 
 {% endblock %}
