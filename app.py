@@ -2,10 +2,14 @@ from flask import (Flask, render_template,
                    request, session,
                    redirect, url_for)
 from database import (get_or_create_user,
-                      initialize_database)
+                      initialize_database,
+                      save_game_to_db,
+                      get_user_games,
+                      load_game_from_db)
 from training import calculate_historical_statistics
 import chess
 import chess.svg
+import chess.pgn
 
 app = Flask(__name__)
 app.secret_key = "temporary-development-key"
@@ -49,6 +53,7 @@ def play():
         except ValueError:
             error = "Please enter a valid move"
 
+    pgn_game = chess.pgn.Game.from_board(board)
     image = chess.svg.board(board, size=400)
     legal_moves = [move.uci() for move in board.legal_moves]
     return render_template("play.html",
@@ -61,6 +66,57 @@ def play():
 def new_game():
     session.pop("moves", None)
     return redirect(url_for("play"))
+
+
+@app.route("/save_game", methods=["POST"])
+def save_game():
+    user_id = session.get("user_id")
+
+    if user_id is None:
+        return redirect(url_for("home"))
+
+    moves = session.get("moves", [])
+
+    if not moves:
+        return redirect(url_for("play"))
+
+    board = chess.Board()
+    for move in moves:
+        board.push_uci(move)
+
+    pgn_game = chess.pgn.Game.from_board(board)
+    save_game_to_db(user_id, pgn_game, "Both")
+    return redirect(url_for("play"))
+
+
+@app.route("/history")
+def history():
+    user_id = session.get("user_id")
+    if user_id is None:
+        return redirect(url_for("home"))
+    games = get_user_games(user_id)
+
+    return render_template("history.html",games=games)
+
+
+@app.route("/game/<int:game_id>")
+def view_game(game_id):
+    user_id = session.get("user_id")
+
+    if user_id is None:
+        return redirect(url_for("home"))
+
+    games = get_user_games(user_id)
+
+    for game in games:
+        if game["id"] == game_id:
+            saved_game = load_game_from_db(game_id)
+            final_board = saved_game.end().board()
+            image = chess.svg.board(final_board, size=400)
+            return render_template("view_game.html",
+                                   image=image)
+
+    return "Game not found", 404
 
 
 @app.route("/analysis")

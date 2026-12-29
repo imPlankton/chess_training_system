@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Game History{% endblock %}
+
+{% block content %}
+
+<h1>Game History</h1>
+
+
+{% if games %}
+    {% for game in games %}
+        <h2>Game ID: {{game["id"]}}</h2>
+        <p>Game PGN: {{game["pgn"]}}</p>
+        <h2>Your color: {{game["player_color"]}}</h2>
+        <h2>Saved at: {{game["created_at"]}}</h2>
+        <a href="{{ url_for('view_game', game_id = game['id']) }}">
+            View Game
+        </a>
+
+    {% endfor %}
+
+{% else %}
+    <p>No saved games yet.</p>
+{% endif %}
+
+{% endblock %}
