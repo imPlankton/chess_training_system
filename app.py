@@ -110,11 +110,24 @@ def view_game(game_id):
 
     for game in games:
         if game["id"] == game_id:
+
             saved_game = load_game_from_db(game_id)
-            final_board = saved_game.end().board()
-            image = chess.svg.board(final_board, size=400)
+            move_number = request.args.get("move", default=0, type=int)
+            all_moves = list(saved_game.mainline_moves())
+            board = saved_game.board()
+
+            if move_number<0 or move_number>len(all_moves):
+                return "There is an error", 404
+
+            for move in all_moves[:move_number]:
+                board.push(move)
+            image = chess.svg.board(board, size=400)
+
             return render_template("view_game.html",
-                                   image=image)
+                                   image=image,
+                                   game_id=game_id,
+                                   move_number=move_number,
+                                   total_moves=len(all_moves))
 
     return "Game not found", 404
 

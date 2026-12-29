@@ -8,4 +8,17 @@
     <div id = "chessboard">
         {{ image | safe }}
     </div>
+    {% if move_number > 0 %}
+    <a href="{{ url_for('view_game',
+    game_id=game_id, move=move_number - 1) }}">
+        Previous Move
+    </a>
+    {% endif %}
+    {% if move_number < total_moves %}
+    <a href="{{ url_for('view_game',
+    game_id=game_id, move=move_number + 1) }}">
+        Next Move
+    </a>
+    {% endif %}
+    <h4>Move {{ move_number }} / {{ total_moves }}</h4>
 {% endblock %}
