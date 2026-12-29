@@ -3,12 +3,40 @@
 {% block title %}View - Chess Training System{% endblock %}
 
 {% block content %}
-    <h1>Viewing Game</h1>
+<style>
+    .game-layout {
+        display: flex;
+        align-items: flex-start;
+        gap: 30px;
+    }
 
-    <div id = "chessboard">
+    .move-history {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+</style>
+<h1>Viewing Game</h1>
+<div class="game-layout">
+
+    <div id="chessboard">
         {{ image | safe }}
     </div>
+
+    <div class="move-history">
+        <h2>Move History</h2>
+    <ol>
+        {% for move in moves_san %}
+            <li>{{ move }}</li>
+        {% endfor %}
+    </ol>
+    </div>
+
+</div>
     {% if move_number > 0 %}
+    <a href="{{ url_for('view_game',
+    game_id=game_id, move = 0) }}">
+        Start
+    </a>
     <a href="{{ url_for('view_game',
     game_id=game_id, move=move_number - 1) }}">
         Previous Move
@@ -18,6 +46,10 @@
     <a href="{{ url_for('view_game',
     game_id=game_id, move=move_number + 1) }}">
         Next Move
+    </a>
+    <a href="{{ url_for('view_game',
+    game_id=game_id, move=total_moves) }}">
+        Last Move
     </a>
     {% endif %}
     <h4>Move {{ move_number }} / {{ total_moves }}</h4>

@@ -121,13 +121,23 @@ def view_game(game_id):
 
             for move in all_moves[:move_number]:
                 board.push(move)
+
+            moves_san = []
+            notation_board = saved_game.board()
+
+            for move in all_moves:
+                san = notation_board.san(move)
+                moves_san.append(san)
+                notation_board.push(move)
+
             image = chess.svg.board(board, size=400)
 
             return render_template("view_game.html",
                                    image=image,
                                    game_id=game_id,
                                    move_number=move_number,
-                                   total_moves=len(all_moves))
+                                   total_moves=len(all_moves),
+                                   moves_san=moves_san)
 
     return "Game not found", 404
 
