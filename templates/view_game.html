@@ -14,6 +14,18 @@
         max-height: 400px;
         overflow-y: auto;
     }
+    .move-history a {
+    color: inherit;
+    text-decoration: none;
+    }
+
+    .move-history a:hover {
+        text-decoration: underline;
+    }
+    .move-history a.current-move {
+    color: #f30202;
+    font-weight: bold;
+    }
 </style>
 <h1>Viewing Game</h1>
 <div class="game-layout">
@@ -25,9 +37,28 @@
     <div class="move-history">
         <h2>Move History</h2>
     <ol>
-        {% for move in moves_san %}
-            <li>{{ move }}</li>
-        {% endfor %}
+        {% for full_move_number, white_move,
+        white_ply, black_move, black_ply in move_pairs %}
+
+    <li>
+        <a class="{% if move_number == white_ply %}
+            current-move{% endif %}"
+            href="{{ url_for('view_game',
+            game_id=game_id, move=white_ply) }}">
+            {{ white_move }}
+        </a>
+
+        {% if black_move is not none %}
+            <a class="{% if move_number == black_ply %}
+               current-move{% endif %}"
+               href="{{ url_for('view_game',
+               game_id=game_id, move=black_ply) }}">
+                {{ black_move }}
+            </a>
+        {% endif %}
+    </li>
+
+{% endfor %}
     </ol>
     </div>
 

@@ -124,11 +124,34 @@ def view_game(game_id):
 
             moves_san = []
             notation_board = saved_game.board()
+            move_pairs = []
 
             for move in all_moves:
                 san = notation_board.san(move)
                 moves_san.append(san)
                 notation_board.push(move)
+
+            for i in range(0, len(moves_san), 2):
+                full_move_number = i // 2 + 1
+
+                white_move = moves_san[i]
+                white_ply = i + 1
+
+                if i + 1 < len(moves_san):
+                    black_move = moves_san[i + 1]
+                    black_ply = i + 2
+                else:
+                    black_move = None
+                    black_ply = None
+
+                move_pairs.append((
+                    full_move_number,
+                    white_move,
+                    white_ply,
+                    black_move,
+                    black_ply
+                ))
+
 
             image = chess.svg.board(board, size=400)
 
@@ -137,7 +160,8 @@ def view_game(game_id):
                                    game_id=game_id,
                                    move_number=move_number,
                                    total_moves=len(all_moves),
-                                   moves_san=moves_san)
+                                   moves_san=moves_san,
+                                   move_pairs=move_pairs)
 
     return "Game not found", 404
 
