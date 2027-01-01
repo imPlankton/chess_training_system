@@ -63,6 +63,11 @@
     </div>
 
 </div>
+    <form action="{{ url_for('analyze_saved_game', game_id=game_id) }}"
+          method="POST">
+        <button type="submit">Analyze Game</button>
+    </form>
+
     {% if move_number > 0 %}
     <a href="{{ url_for('view_game',
     game_id=game_id, move = 0) }}">

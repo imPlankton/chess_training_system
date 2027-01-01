@@ -6,6 +6,9 @@ from database import (get_or_create_user,
                       save_game_to_db,
                       get_user_games,
                       load_game_from_db)
+from analysis import(analyze_game,
+                     find_blunders,
+                     calculate_acpl)
 from training import calculate_historical_statistics
 import chess
 import chess.svg
@@ -165,6 +168,43 @@ def view_game(game_id):
 
     return "Game not found", 404
 
+
+@app.route("/analyze/<int:game_id>", methods=["POST"])
+def analyze_saved_game(game_id):
+    user_id = session.get("user_id")
+
+    if user_id is None:
+        return redirect(url_for("home"))
+
+    games = get_user_games(user_id)
+
+    if not any(game["id"] == game_id for game in games):
+        return "Game not found", 404
+
+    saved_game = load_game_from_db(game_id)
+
+    if saved_game is None:
+        return "Game not found", 404
+
+    analysis_results = analyze_game(saved_game)
+
+    move_results = analysis_results["moves"]
+    statistics = analysis_results["statistics"]
+
+    white_acpl = calculate_acpl(move_results, "White")
+    black_acpl = calculate_acpl(move_results, "Black")
+
+    white_blunders = find_blunders(move_results, "White")
+    black_blunders = find_blunders(move_results, "Black")
+
+    return render_template("analysis.html",
+                           game_id=game_id,
+                           statistics=statistics,
+                           white_acpl=white_acpl,
+                           black_acpl=black_acpl,
+                           white_blunders=white_blunders,
+                           black_blunders=black_blunders,
+                           move_results=move_results)
 
 @app.route("/analysis")
 def analysis():

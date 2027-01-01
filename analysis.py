@@ -1,6 +1,7 @@
 import chess
 import chess.engine
 from chess_logic import get_game_positions
+from pathlib import Path
 
 
 def analyze_position(position, engine):
@@ -87,7 +88,6 @@ def analyze_candidate_moves(position, engine):
     return three_best_moves
 
 
-
 def calculate_eval_loss(before_score, after_score, player_color):
 
     if player_color == chess.WHITE and before_score > after_score:
@@ -159,9 +159,12 @@ def calculate_candidate_gap(candidate_moves):
 
 def analyze_game(game):
     positions = get_game_positions(game)
-    engine = chess.engine.SimpleEngine.popen_uci(
-        "engines/stockfish/stockfish-windows-x86-64-universal.exe"
-    )
+    engine_path = (Path(__file__).resolve().parent /
+                   "engines" /
+                   "stockfish" /
+                   "stockfish-windows-x86-64-universal.exe")
+
+    engine = chess.engine.SimpleEngine.popen_uci(str(engine_path))
     evaluations = []
 
     mate_flags = []
@@ -248,4 +251,8 @@ def analyze_game(game):
     finally:
         engine.quit()
 
-    return move_results
+    final_statistics = {
+        "moves": move_results,
+        "statistics": statistics
+    }
+    return final_statistics

@@ -1,8 +1,142 @@
 {% extends "base.html" %}
 
-{% block title %}Analysis - Chess Training System{% endblock %}
+{% block title %}Game Analysis{% endblock %}
 
 {% block content %}
-    <h1>Analysis Page</h1>
-    <p>Analyze your mistakes</p>
+<style>
+    .analysis-summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin: 20px 0;
+    }
+
+    .summary-card {
+        border: 1px solid #ddd;
+        border-radius: 10px;
+        padding: 18px;
+    }
+
+    .acpl-number {
+        font-size: 26px;
+        font-weight: bold;
+        margin: 10px 0 20px;
+    }
+
+    .summary-list {
+        list-style: none;
+        padding: 0;
+    }
+
+    .summary-list li {
+        display: flex;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid #eee;
+    }
+    .good {
+        background-color: #d1fae5;
+        color: green;
+    }
+    .inaccuracy{
+        background-color: #d1fae5;
+        color: #5c5c05;
+    }
+    .mistake{
+        background-color: #d1fae5;
+        color:orange;
+    }
+    .blunder{
+        background-color: #d1fae5;
+        color:red;
+    }
+</style>
+<h1>Game Analysis</h1>
+
+{% if statistics is defined %}
+
+<div class="analysis-summary">
+
+    <div class="summary-card">
+        <h2>White</h2>
+
+        <p>ACPL</p>
+        <div class="acpl-number">
+            {% if white_acpl is not none %}
+                {{ white_acpl | round(2) }}
+            {% else %}
+                N/A
+            {% endif %}
+        </div>
+
+        <h3>Move Classification</h3>
+
+        <ul class="summary-list">
+            {% for category, count in statistics["White"].items() %}
+                <li>
+                    <span class="{{ category | lower }}">
+                        {{ category }}
+                    </span>
+                    <strong>{{ count }}</strong>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+
+    <div class="summary-card">
+        <h2>Black</h2>
+
+        <p>ACPL</p>
+        <div class="acpl-number">
+            {% if black_acpl is not none %}
+                {{ black_acpl | round(2) }}
+            {% else %}
+                N/A
+            {% endif %}
+        </div>
+
+        <h3>Move Classification</h3>
+
+        <ul class="summary-list">
+            {% for category, count in statistics["Black"].items() %}
+                <li>
+                    <span class="{{ category | lower }}">
+                        {{ category }}
+                    </span>
+                    <strong>{{ count }}</strong>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+
+</div>
+
+{% else %}
+    <p>Select a saved game to analyze.</p>
+{% endif %}
+<h2>Detailed Move Analysis</h2>
+
+<table border="1">
+    <tr>
+        <th>Ply</th>
+        <th>Player</th>
+        <th>Played Move</th>
+        <th>Best Move</th>
+        <th>Evaluation Loss</th>
+        <th>Category</th>
+    </tr>
+
+    {% for move in move_results %}
+        <tr>
+            <td>{{ move["move_number"] }}</td>
+            <td>{{ move["player"] }}</td>
+            <td>{{ move["move"] }}</td>
+            <td>{{ move["best_move"] }}</td>
+            <td>{{ move["eval_loss"] | round(2) }}</td>
+            <td class="{{ move['category'] | lower }}">
+                {{ move["category"] }}
+            </td>
+        </tr>
+    {% endfor %}
+</table>
 {% endblock %}
